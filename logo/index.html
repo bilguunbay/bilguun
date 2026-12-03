@@ -10,7 +10,7 @@
 <style>
 /* VOICE work: a brand review board the team will compare and argue over
    IDEA a studio presentation board, same grid as the early sketches, but every mark is live
-   PICTURE the three Weights variants large up top, then each one with its real-world tests
+   PICTURE three soft fabric marks on a night ground, like the references, then each one with its real-world tests
    COLOUR blush ground from the sketches, plum ink; purple to peach lives only in the marks
    TYPE Manrope for titles and the wordmark, Inter for text
    LAYOUT three-up board first; each concept is mark left (sticky), notes and controls right; stacks under 820px */
@@ -34,6 +34,7 @@ p{margin:0}
 .card:hover .tile,.card:focus-visible .tile{outline:2px solid var(--acc);outline-offset:3px}
 .card:focus-visible{outline:none}
 .tile{border-radius:14px;background:#FCF3EE;border:1px solid var(--line)}
+.tile.night{background:radial-gradient(120% 90% at 30% 20%,#221A2B 0%,#0C0910 70%);border-color:#0C0910}
 .tile svg{display:block;width:100%;height:100%}
 .pal{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -52,12 +53,12 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--acc);cursor
 input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 .uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .uses figure:last-child{grid-column:1/-1}
-.uses .sizes{aspect-ratio:auto;height:104px}
+.uses .tile.sizes{aspect-ratio:auto;height:104px}
 .uses .print{background:#FFFFFF}
 figure{margin:0}
 figcaption{font-size:13px;color:var(--mut);margin-top:6px}
 .uses .tile{aspect-ratio:1;padding:12%}
-.uses .dark{background:#1A0F1F;border-color:#1A0F1F}
+.uses .light{background:#FCF3EE}
 .uses .mono{background:var(--panel);color:var(--ink)}
 .uses .sizes{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px;background:#FFFFFF}
 .sz{display:block;flex:none}
@@ -80,7 +81,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <header class="band">
   <div class="wrap">
     <h1>Vibe LLM mark explorations</h1>
-    <p class="lede">Round three: the Weights mark, taken back toward the sweep of the original sketches. Cells are the raw weights, the stream is the model, and the peach cells are the ones you edited. Flat fills and translucency only, no shine, so it prints. Each mark is generated in JavaScript; move the sliders and every view redraws, including the dark, one-colour and favicon tests.</p>
+    <p class="lede">Round four: soft fabric marks after the Partiful P and the folded-sheet wallpaper. Each is a V with a twist that earns a second look. On screen they get a matte satin finish and fine grain; underneath is a flat silhouette that prints, shown in the print and one-colour tiles. Each mark is generated in JavaScript; move the sliders and every view redraws, including the dark, one-colour and favicon tests.</p>
     <nav class="board" aria-label="Concepts" id="board"></nav>
     <div class="pal" id="pal" aria-label="Palette from the early sketches"></div>
   </div>
@@ -92,39 +93,39 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 {
 const VM = window.VibeMarks;
 const C = [
-  {id:'sweep', name:'Sweep', fn:'sweep',
-   text:'Weights on the sweep of your early sketches: heavy on the left, a rounded turn, and a long climb that narrows to a peach point, like v1 and v6. The cells shift slightly in tone like a heat-map of values, which gives depth with no gloss.',
-   watch:'the fine point. On a shirt it can fill in below about 3 cm, so lower the taper for small print.',
-   params:[{k:'width',l:'Weight',min:36,max:58,step:1,v:46},{k:'fuse',l:'Fuse point',min:.32,max:.62,step:.02,v:.48},{k:'taper',l:'Taper to the point',min:.3,max:.95,step:.05,v:.85},{k:'edited',l:'Edited cells',min:0,max:4,step:1,v:2}]},
-  {id:'glass', name:'Glass', fn:'glass',
-   text:'After the turn the three lanes stay apart and drift over each other like tinted glass, the way your v5 Mesh Flow layered. The depth comes from overlaps, not reflections, so it stays flat enough to print.',
-   watch:'overlaps are see-through on screen but need their own inks in screen print. The print tile shows the four-ink version, where overlaps become solid.',
-   params:[{k:'width',l:'Weight',min:36,max:58,step:1,v:46},{k:'fuse',l:'Fuse point',min:.32,max:.62,step:.02,v:.48},{k:'overlap',l:'Overlap',min:0,max:1,step:.05,v:.6},{k:'edited',l:'Edited cells',min:0,max:4,step:1,v:2}]},
-  {id:'release', name:'Release', fn:'release',
-   text:'The same parts, run the other way: a solid model comes down the left arm and opens into editable cells on the climb, spreading as they rise. The most literal take on open weights.',
-   watch:'the loose right arm weakens the V at favicon size, and this is the hardest of the three to read from across a room.',
-   params:[{k:'width',l:'Weight',min:36,max:58,step:1,v:46},{k:'fuse',l:'Break point',min:.4,max:.66,step:.02,v:.52},{k:'spread',l:'Spread',min:0,max:1,step:.05,v:.6},{k:'edited',l:'Edited cells',min:0,max:4,step:1,v:2}]}
+  {id:'loop', name:'Loop', fn:'loop',
+   text:'One soft stroke comes down heavy, pinches at the bottom, and climbs. At the top the right arm curls over and crosses itself like the loose end of a ribbon. That curl is the second look: at a glance it is a V, then it is a ribbon. Like the Partiful P, the twist is in the stroke, not the letter.',
+   watch:'the curl is the first thing to fill in when small. The favicon cut opens it up, but check it on a real shirt at chest-print size.',
+   params:[{k:'weight',l:'Stroke weight',min:14,max:30,step:1,v:22},{k:'pinch',l:'Pinch at the bottom',min:0,max:1,step:.05,v:.5},{k:'loop',l:'Curl size',min:.8,max:1.45,step:.05,v:1.15},{k:'grain',l:'Fabric grain',min:0,max:1,step:.05,v:.5}]},
+  {id:'sheets', name:'Sheets', fn:'sheets',
+   text:'Thin layers of fabric, straight from the wallpaper reference, fold into a V. At the bottom they twist and swap order, so the back layer comes out on top, then they fan apart at the tip. Layers being rearranged is a fair picture of editing a model.',
+   watch:'this is the most render-like of the three. In print each layer needs its own ink, so the print tile alternates four inks.',
+   params:[{k:'sheets',l:'Layers',min:3,max:7,step:1,v:5},{k:'twist',l:'Twist',min:0,max:1,step:.05,v:1},{k:'fan',l:'Fan at the tip',min:0,max:1,step:.05,v:.6},{k:'grain',l:'Fabric grain',min:0,max:1,step:.05,v:.5}]},
+  {id:'quilt', name:'Quilt', fn:'quilt',
+   text:'The Weights mark, made of fabric. Loose pockets at the top stitch together into one padded stream that narrows as it climbs, and the peach pockets are the edited weights. Of the three, it carries the most of what you liked last round.',
+   watch:'the padding only shows on screen. In print it falls back to flat cells with gaps, which still reads well, as the print tile shows.',
+   params:[{k:'weight',l:'Weight',min:36,max:58,step:1,v:46},{k:'cell',l:'Pocket length',min:.8,max:1.8,step:.05,v:1.1},{k:'loose',l:'Loose pockets',min:0,max:1,step:.05,v:.6},{k:'edited',l:'Edited pockets',min:0,max:4,step:1,v:2},{k:'grain',l:'Fabric grain',min:0,max:1,step:.05,v:.5}]}
 ];
 const $ = id => document.getElementById(id);
 let saved = {};
-try { saved = JSON.parse(localStorage.getItem('vibe-marks-r3') || '{}'); } catch (e) { saved = {}; }
+try { saved = JSON.parse(localStorage.getItem('vibe-marks-r4') || '{}'); } catch (e) { saved = {}; }
 C.forEach(c => { c.vals = {}; c.params.forEach(p => { const s = saved[c.id] && saved[c.id][p.k]; c.vals[p.k] = typeof s === 'number' ? s : p.v; }); });
 
-$('board').innerHTML = C.map(c => `<a class="card" href="#${c.id}"><div class="tile" id="ov-${c.id}"></div><span>${c.name}</span></a>`).join('');
+$('board').innerHTML = C.map(c => `<a class="card" href="#${c.id}"><div class="tile night" id="ov-${c.id}"></div><span>${c.name}</span></a>`).join('');
 $('pal').innerHTML = VM.PAL.map(h => `<span class="sw"><i style="background:${h}"></i>${h}</span>`).join('');
 
 const fmt = (p, v) => p.step < 1 ? (+v).toFixed(2) : String(v);
 $('concepts').innerHTML = C.map(c => `
 <section class="band concept-band" id="${c.id}" aria-labelledby="${c.id}-h">
  <div class="wrap concept">
-  <div class="tile hero" id="${c.id}-hero"></div>
+  <div class="tile hero night" id="${c.id}-hero"></div>
   <div class="info">
    <h2 id="${c.id}-h">${c.name}</h2>
    <p>${c.text}</p>
    <p class="watch"><b>Watch for:</b> ${c.watch}</p>
    <div class="ctrls">${c.params.map(p => `<div class="ctrl"><label for="${c.id}-${p.k}"><span>${p.l}</span><output id="${c.id}-${p.k}-o" for="${c.id}-${p.k}">${fmt(p, c.vals[p.k])}</output></label><input type="range" id="${c.id}-${p.k}" data-c="${c.id}" data-k="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${c.vals[p.k]}"></div>`).join('')}</div>
    <div class="uses">
-    <figure><div class="tile dark" id="${c.id}-dark"></div><figcaption>On dark</figcaption></figure>
+    <figure><div class="tile light" id="${c.id}-light"></div><figcaption>On light</figcaption></figure>
     <figure><div class="tile print" id="${c.id}-print"></div><figcaption>Print, 4 inks</figcaption></figure>
     <figure><div class="tile mono" id="${c.id}-mono"></div><figcaption>One colour</figcaption></figure>
     <figure><div class="tile sizes" id="${c.id}-sizes"></div><figcaption>64, 32 and 16 px</figcaption></figure>
@@ -137,10 +138,10 @@ $('concepts').innerHTML = C.map(c => `
 
 function render(c) {
   const f = VM[c.fn], v = c.vals;
-  c.svg = f(v, {uid: c.id + '-h'});
+  c.svg = f(v, {uid: c.id + '-h', onDark: true});
   $(c.id + '-hero').innerHTML = c.svg;
-  $('ov-' + c.id).innerHTML = f(v, {uid: c.id + '-o'});
-  $(c.id + '-dark').innerHTML = f(v, {uid: c.id + '-d', onDark: true});
+  $('ov-' + c.id).innerHTML = f(v, {uid: c.id + '-o', onDark: true});
+  $(c.id + '-light').innerHTML = f(v, {uid: c.id + '-d'});
   $(c.id + '-print').innerHTML = f(v, {uid: c.id + '-p', print: true});
   $(c.id + '-mono').innerHTML = f(v, {uid: c.id + '-m', mono: true});
   $(c.id + '-sizes').innerHTML = [64, 32, 16].map(s => `<span class="sz" style="width:${s}px;height:${s}px">${f(v, {uid: c.id + '-s' + s, small: s <= 32})}</span>`).join('');
@@ -149,7 +150,7 @@ function render(c) {
 function store() {
   const o = {};
   C.forEach(c => { o[c.id] = c.vals; });
-  try { localStorage.setItem('vibe-marks-r3', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem('vibe-marks-r4', JSON.stringify(o)); } catch (e) {}
 }
 C.forEach(render);
 

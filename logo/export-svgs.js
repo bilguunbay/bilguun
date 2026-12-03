@@ -14,7 +14,7 @@ const variants = {
   small: { small: true },
   print: { print: true },
 };
-for (const name of ['sweep', 'glass', 'release']) {
+for (const name of ['loop', 'sheets', 'quilt']) {
   for (const [v, opts] of Object.entries(variants)) {
     const file = path.join(out, `${name}-${v}.svg`);
     fs.writeFileSync(file, VM[name]({}, { uid: `${name}-${v}`, ...opts }) + '\n');
