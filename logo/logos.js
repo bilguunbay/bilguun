@@ -1,10 +1,10 @@
 /*
- * Vibe LLM mark generators.
+ * Vibe LLM mark generators, round 2: open weights, edited.
  * Each concept is a pure function: (params, options) -> SVG string (viewBox 0 0 200 200).
- *   options.uid     unique prefix for gradient/mask ids (needed when several marks share a page)
+ *   options.uid     unique prefix for gradient ids (needed when several marks share a page)
  *   options.onDark  lifted palette for dark grounds
  *   options.mono    single colour (uses currentColor)
- *   options.small   simplified cut for 32px and below
+ *   options.small   simplified, heavier cut for 32px and below
  * Works in the browser (window.VibeMarks) and in Node (require('./logos.js')).
  */
 (function (root) {
@@ -19,13 +19,15 @@
   const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const r2 = v => Math.round(v * 100) / 100;
   const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const toHex = a => '#' + a.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
 
   function mix(pal, t) {
     const x = clamp(t, 0, 1) * (pal.length - 1);
     const i = Math.min(pal.length - 2, Math.floor(x)), f = x - i;
     const a = hex(pal[i]), b = hex(pal[i + 1]);
-    return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, '0')).join('');
+    return toHex(a.map((v, k) => v + (b[k] - v) * f));
   }
+  const shade = (h, f) => toHex(hex(h).map(v => v * f));
   function rng(seed) { let s = seed; return () => (s = s * 16807 % 2147483647) / 2147483647; }
 
   function ctx(o) {
@@ -43,7 +45,6 @@
   const svg = (body, defs) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Vibe LLM mark">${defs ? '<defs>' + defs + '</defs>' : ''}${body}</svg>`;
 
-  // Scale and centre a set of points into the 200x200 box.
   function fit(pts, pad) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -51,11 +52,12 @@
     return `translate(${(100 - s * (x0 + x1) / 2).toFixed(3)} ${(100 - s * (y0 + y1) / 2).toFixed(3)}) scale(${s.toFixed(4)})`;
   }
 
-  /* ---------- 1. Rope: strands twist along a V path and fray into light at the tip ---------- */
+  // The shared flow path: a long drop, a rounded turn, a longer climb.
+  // Sampled evenly by arc length; each sample has a unit normal pointing to the outside of the V.
+  const SEGS = [[[30, 40], [44, 84], [76, 160], [102, 160]], [[102, 160], [128, 160], [152, 90], [172, 36]]];
   function spine(M) {
-    const S = [[[30, 44], [46, 92], [76, 152], [100, 157]], [[100, 157], [122, 162], [150, 100], [174, 38]]];
     const raw = [];
-    S.forEach((s, si) => {
+    SEGS.forEach((s, si) => {
       for (let k = 0; k <= 300; k++) {
         if (si && !k) continue;
         const t = k / 300, u = 1 - t;
@@ -72,142 +74,146 @@
       const f = (target - L[j]) / ((L[j + 1] - L[j]) || 1);
       out.push([lerp(raw[j][0], raw[j + 1][0], f), lerp(raw[j][1], raw[j + 1][1], f)]);
     }
-    return out.map((p, i) => {
+    const P = out.map((p, i) => {
       const a = out[Math.max(0, i - 1)], b = out[Math.min(M - 1, i + 1)];
       const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
-      return { x: p[0], y: p[1], nx: -dy / l, ny: dx / l, t: i / (M - 1) };
+      return { x: p[0], y: p[1], nx: -dy / l, ny: dx / l, tx: dx / l, ty: dy / l, t: i / (M - 1) };
     });
+    P.len = tot;
+    return P;
   }
-
-  function rope(p = {}, o = {}) {
-    const c = ctx(o);
-    const N = c.small ? 5 : Math.round(p.strands ?? 8);
-    const tw = c.small ? 2 : (p.twists ?? 3.5);
-    const fray = c.small ? 0.35 : (p.fray ?? 0.55);
-    const sw = c.small ? 6 : 2.1;
-    const back = [], front = [], all = [];
-    const pts = spine(240);
-    for (let i = 0; i < N; i++) {
-      const ph = 2 * Math.PI * i / N, lane = N > 1 ? i / (N - 1) - 0.5 : 0;
-      let seg = [], cur = null;
-      const flush = () => { if (seg.length > 1) (cur ? front : back).push('M' + seg.map(q => r2(q[0]) + ' ' + r2(q[1])).join('L')); };
-      for (const q of pts) {
-        const a = lerp(13, 5, q.t) * (0.55 + 0.45 * sstep(0, 0.08, q.t));
-        const s = fray * sstep(0.7, 1, q.t);
-        const th = 2 * Math.PI * tw * q.t + ph;
-        const off = lerp(a * Math.sin(th), lane * 2 * (a + 20 * s), s);
-        const pt = [q.x + q.nx * off, q.y + q.ny * off];
-        const isFront = Math.cos(th) >= 0 || s > 0.5;
-        all.push(pt);
-        if (cur === null) cur = isFront;
-        if (isFront !== cur) { seg.push(pt); flush(); seg = [pt]; cur = isFront; } else seg.push(pt);
-      }
-      flush();
-    }
-    const g = c.uid + '-r';
-    const body = `<g transform="${fit(all, c.small ? 10 : 16)}" fill="none" stroke="${paint(c, g)}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">` +
-      `<path d="${back.join('')}" opacity="${c.mono ? 0.3 : 0.4}"/><path d="${front.join('')}"/></g>`;
-    return svg(body, grad(g, c, 28, 0, 182, 0, 0.02, 0.86));
+  const off = (q, o) => [q.x + q.nx * o, q.y + q.ny * o];
+  function edge(P, t0, t1, f) {
+    const i0 = Math.round(clamp(t0, 0, 1) * (P.length - 1)), i1 = Math.round(clamp(t1, 0, 1) * (P.length - 1)), out = [];
+    for (let i = i0; i <= i1; i++) out.push(off(P[i], typeof f === 'function' ? f(P[i].t) : f));
+    return out;
   }
+  const band = (P, t0, t1, a, b) => [...edge(P, t0, t1, a), ...edge(P, t0, t1, b).reverse()];
 
-  /* ---------- 2. Projection: two fans of light beams from one lens; the gap between them is the V ---------- */
-  function beams(p = {}, o = {}) {
-    const c = ctx(o), R = rng(7);
-    const n = c.small ? 4 : Math.round(p.rays ?? 9);
-    const fill = c.small ? 0.72 : (p.fill ?? 0.55);
-    const stars = c.small ? 0 : Math.round(p.stars ?? 6);
-    const S = [100, 172], r0 = c.small ? 18 : 11;
-    const dir = deg => [Math.sin(deg * Math.PI / 180), -Math.cos(deg * Math.PI / 180)];
-    const at = (d, L) => [S[0] + d[0] * L, S[1] + d[1] * L];
-    const fans = [{ a0: -46, a1: -14, len: 140, t0: 0.02, t1: 0.42 }, { a0: 12, a1: 42, len: 148, t0: 0.55, t1: 0.92 }];
-    const shapes = [], pts = [S], tips = [];
-    for (const F of fans) {
-      const step = (F.a1 - F.a0) / n;
-      for (let k = 0; k < n; k++) {
-        const a = F.a0 + step * (k + 0.5), hw = step * fill / 2, u = n > 1 ? k / (n - 1) : 0.5, t = lerp(F.t0, F.t1, u);
-        const L = F.len * (0.74 + 0.26 * Math.sin(Math.PI * (k + 0.5) / n)) * (0.93 + 0.14 * R());
-        const A = dir(a - hw), B = dir(a + hw);
-        const q = [at(A, r0), at(A, L), at(B, L), at(B, r0)];
-        shapes.push(`<polygon points="${poly(q)}" fill="${c.col(t)}"/>`);
-        pts.push(...q);
-        tips.push({ a, L, t });
+  /* ---------- 1. Layers: stacked weight layers flow through one bend; the outer one lifts (the edit) ---------- */
+  function layers(p = {}, o = {}) {
+    const c = ctx(o), P = spine(280);
+    const K = c.small ? 3 : Math.round(p.layers ?? 4);
+    const bw = c.small ? 17 : (p.weight ?? 11);
+    const gap = c.small ? 7 : 4.6, lift = c.small ? 0.5 : (p.lift ?? 0.6), sw = 1.8;
+    const tot = K * bw + (K - 1) * gap;
+        const g = c.uid + '-g', ge = c.uid + '-e';
+    const defs = grad(g, c, 26, 0, 182, 0, 0.02, 0.82) + grad(ge, c, 26, 0, 182, 0, 0.28, 0.95);
+    let body = '';
+    const all = [];
+    for (let k = 0; k < K; k++) {
+      const base = -tot / 2 + k * (bw + gap), edited = k === K - 1;
+      const bump = t => (edited ? lift * 18 * Math.sin(Math.PI * clamp((t - 0.52) / 0.44, 0, 1)) : 0);
+      const t0 = 0, t1 = 1;
+      const shape = band(P, t0, t1, t => base + bump(t), t => base + bw + bump(t));
+      all.push(...shape);
+      const fill = paint(c, edited && lift > 0 ? ge : g);
+      body += `<polygon points="${poly(shape)}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+      if (!c.mono && !c.small) {
+        body += `<polygon points="${poly(band(P, t0, t1, t => base + bump(t), t => base + bw * 0.32 + bump(t)))}" fill="#fff" opacity=".17"/>`;
       }
     }
-    for (let s = 0; s < stars; s++) {
-      const tp = tips[Math.floor(R() * tips.length)];
-      const pt = at(dir(tp.a + (R() - 0.5) * 6), tp.L + 6 + R() * 16);
-      shapes.push(`<circle cx="${r2(pt[0])}" cy="${r2(pt[1])}" r="${r2(0.8 + R() * 1.6)}" fill="${c.col(tp.t)}"/>`);
-      pts.push(pt);
-    }
-    shapes.push(`<circle cx="${S[0]}" cy="${S[1]}" r="${c.small ? 8 : 4.5}" fill="${c.col(0.48)}"/>`);
-    const m = c.uid + '-m', rg = c.uid + '-rg';
-    const defs = c.small ? '' :
-      `<radialGradient id="${rg}" gradientUnits="userSpaceOnUse" cx="${S[0]}" cy="${S[1]}" r="175"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eee"/><stop offset="1" stop-color="#4a4a4a"/></radialGradient>` +
-      `<mask id="${m}" maskUnits="userSpaceOnUse" x="-400" y="-400" width="1000" height="1000"><rect x="-400" y="-400" width="1000" height="1000" fill="url(#${rg})"/></mask>`;
-    const body = `<g transform="${fit(pts, c.small ? 8 : 14)}"${c.small ? '' : ` mask="url(#${m})"`}>${shapes.join('')}</g>`;
-    return svg(body, defs);
+    return svg(`<g transform="${fit(all, c.small ? 8 : 16)}">${body}</g>`, defs);
   }
 
-  /* ---------- 3. String art: threads pulled between two rails; their envelope draws the curve ---------- */
-  function strings(p = {}, o = {}) {
-    const c = ctx(o);
-    const n = c.small ? 6 : Math.round(p.threads ?? 22);
-    const k = c.small ? 0 : Math.round((p.shift ?? 0) * n);
-    const w = c.small ? 7 : (p.weight ?? 1.3);
-    const A = [30, 42], V = [100, 162], B = [174, 32];
-    const Lp = i => [lerp(A[0], V[0], i / n), lerp(A[1], V[1], i / n)];
-    const Rp = j => [lerp(V[0], B[0], j / n), lerp(V[1], B[1], j / n)];
-    let lines = '', pegs = '';
-    for (let i = 0; i <= n; i++) {
-      const a = Lp(i), b = Rp(Math.min(n, i + k));
-      lines += `<line x1="${r2(a[0])}" y1="${r2(a[1])}" x2="${r2(b[0])}" y2="${r2(b[1])}" stroke="${c.col(i / n)}"/>`;
-      if (!c.small) {
-        pegs += `<circle cx="${r2(a[0])}" cy="${r2(a[1])}" r="${r2(w * 0.9 + 0.5)}" fill="${c.col(i / n)}"/>`;
-        const rp = Rp(i);
-        pegs += `<circle cx="${r2(rp[0])}" cy="${r2(rp[1])}" r="${r2(w * 0.9 + 0.5)}" fill="${c.col(i / n)}"/>`;
+  /* ---------- 2. Twist: one wide ribbon flips over at the bottom; the flip makes the point of the V ---------- */
+  function twist(p = {}, o = {}) {
+    const c = ctx(o), P = spine(320);
+    const W = c.small ? 62 : (p.width ?? 46), at = p.at ?? 0.48, span = c.small ? 0.26 : (p.span ?? 0.34);
+    const th = t => Math.PI * sstep(at - span / 2, at + span / 2, t);
+    const hw = t => { const v = (W / 2) * lerp(1, 0.84, t) * Math.cos(th(t)); return Math.sign(v || 1) * Math.max(Math.abs(v), 2.2); }; // never thinner than the ribbon's edge
+    let front = '', back = '';
+    const all = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const q = P[i], r = P[i + 1], h0 = hw(q.t), h1 = hw(r.t);
+      const quad = [off(q, h0), off(r, h1), off(r, -h1), off(q, -h0)];
+      all.push(quad[0], quad[3]);
+      const tm = (q.t + r.t) / 2, cs = Math.cos(th(tm)), isFront = cs >= 0;
+      const col = c.mono ? 'currentColor' : shade(c.col(isFront ? lerp(0.12, 0.36, tm / at) : lerp(0.52, 0.9, (tm - at) / (1 - at))), 0.6 + 0.4 * Math.abs(cs));
+      const s = `<polygon points="${poly(quad)}" fill="${col}" stroke="${col}" stroke-width=".8"/>`;
+      if (isFront) front += s; else back += s;
+    }
+    let hi = '';
+    if (!c.mono && !c.small) { // a light edge along the top of each face
+      const e1 = P.filter(q => q.t < at - span / 2 + 0.02).map(q => off(q, -hw(q.t) + 1.6));
+      const e2 = P.filter(q => q.t > at + span / 2 - 0.02).map(q => off(q, -hw(q.t) - 1.6));
+      hi = [e1, e2].map(e => `<polyline points="${poly(e)}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.2" stroke-linecap="round"/>`).join('');
+    }
+    return svg(`<g transform="${fit(all, c.small ? 8 : 16)}"><g>${front}</g><g${c.mono ? ' opacity=".55"' : ''}>${back}</g>${hi}</g>`, '');
+  }
+
+  /* ---------- 3. Weights: discrete cells (the raw weights) close up and fuse into one stream; edited cells glow ---------- */
+  function weights(p = {}, o = {}) {
+    const c = ctx(o), P = spine(340), Lt = P.len, R = rng(11);
+    const lanes = c.small ? 2 : 3, cw = c.small ? 22 : (p.size ?? 13);
+    const cg = c.small ? 6 : 5, laneGap = c.small ? 6 : 5, sw = 2.2;
+    const fuse = c.small ? 0.3 : (p.fuse ?? 0.5), nEd = c.small ? 1 : Math.round(p.edited ?? 2);
+    const lg = t => laneGap * (1 - sstep(fuse, fuse + 0.16, t)); // lanes close up after the fuse point
+    const tot = t => lanes * cw + (lanes - 1) * lg(t);
+    const laneOff = (j, t) => -tot(t) / 2 + j * (cw + lg(t));
+    const g = c.uid + '-g';
+    const defs = grad(g, c, 26, 0, 182, 0, 0.12, 0.86);
+    const cells = [], all = [];
+    for (let j = 0; j < lanes; j++) {
+      let t = [0, 0.03, 0.012][j];
+      for (;;) {
+        const gp = cg * (1 - sstep(fuse * 0.35, fuse, t));
+        const len = cw * (1 + 0.8 * sstep(0, fuse, t));
+        if (t + len / Lt >= fuse || gp < 0.6) { cells.push({ j, t0: t, t1: 1, last: true }); break; }
+        cells.push({ j, t0: t, t1: t + len / Lt });
+        t += (len + gp) / Lt;
       }
     }
-    const body = `<g transform="${fit([A, V, B], c.small ? 10 : 18)}"><g stroke-width="${w}" stroke-linecap="round" opacity="${c.small ? 1 : 0.92}">${lines}</g>${pegs}</g>`;
-    return svg(body, '');
+    const loose = cells.filter(x => !x.last && x.t0 > 0.04);
+    for (let e = 0; e < nEd && loose.length; e++) loose.splice(Math.floor(R() * loose.length), 1)[0].edited = true;
+    let body = '';
+    for (const x of cells) {
+      const shape = band(P, x.t0, x.t1, t => laneOff(x.j, t), t => laneOff(x.j, t) + cw);
+      all.push(...shape);
+      let fill;
+      if (c.mono) fill = 'currentColor';
+      else if (x.last) fill = `url(#${g})`;
+      else fill = c.col(x.edited ? 0.84 : lerp(0.1, 0.3, x.t0 / fuse));
+      const op = c.mono && x.edited ? ' opacity=".4"' : '';
+      body += `<polygon points="${poly(shape)}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"${op}/>`;
+    }
+    if (!c.mono && !c.small) {
+      body += `<polygon points="${poly(band(P, fuse + 0.1, 0.97, t => -tot(t) / 2, t => -tot(t) / 2 + 5))}" fill="#fff" opacity=".18"/>`;
+    }
+    return svg(`<g transform="${fit(all, c.small ? 8 : 16)}">${body}</g>`, defs);
   }
 
-  /* ---------- 4. Fold: one two-sided ribbon (purple face, peach back) folded once ---------- */
-  function fold(p = {}, o = {}) {
-    const c = ctx(o);
-    const lt = (p.left ?? 24) * Math.PI / 180, rt = (p.right ?? 36) * Math.PI / 180, W = p.width ?? 30, h = W / 2;
-    const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s];
-    const d1 = [Math.sin(lt), Math.cos(lt)], d2 = [Math.sin(rt), -Math.cos(rt)];
-    const fl = Math.hypot(d1[0] + d2[0], d1[1] + d2[1]);
-    const f = [(d1[0] + d2[0]) / fl, (d1[1] + d2[1]) / fl]; // fold line bisects the two arm directions
-    const n1 = [-d1[1], d1[0]], n2 = [-d2[1], d2[0]];
-    const F = [0, 0], T1 = add(F, d1, -138), E2 = add(F, d2, 146);
-    const hit = Q => { // where an edge of the left arm meets the fold line
-      const det = -d1[0] * f[1] + d1[1] * f[0], rx = F[0] - Q[0], ry = F[1] - Q[1];
-      return add(Q, d1, (-rx * f[1] + ry * f[0]) / det);
+  /* ---------- 4. Pour: one heavy broad-nib stroke, thick on the way down, a drop leaving the tip ---------- */
+  function pour(p = {}, o = {}) {
+    const c = ctx(o), P = spine(300);
+    const W = c.small ? 48 : (p.weight ?? 38), k = c.small ? 0.4 : (p.contrast ?? 0.5), drop = p.drop ?? 0.7;
+    const nib = -30 * Math.PI / 180;
+    const wd = q => {
+      const a = Math.atan2(q.ty, q.tx);
+      return W * (1 - k * (1 - Math.abs(Math.sin(a - nib)))) * (1 - 0.6 * sstep(0.82, 1, q.t));
     };
-    const Xa = hit(add(F, n1, h)), Xb = hit(add(F, n1, -h));
-    const corner = X => add(E2, n2, h * (Math.sign((X[0] - F[0]) * n2[0] + (X[1] - F[1]) * n2[1]) || 1));
-    const left = [add(T1, n1, h), Xa, Xb, add(T1, n1, -h)];
-    const right = [Xa, Xb, corner(Xb), corner(Xa)];
-    const id = c.uid, gF = id + '-f', gB = id + '-b';
-    let defs = grad(gF, c, T1[0], T1[1], F[0], F[1], 0.34, 0.02) + grad(gB, c, F[0], F[1], E2[0], E2[1], 0.5, 0.92);
-    let body;
-    if (c.mono) {
-      defs += `<mask id="${id}-gap" maskUnits="userSpaceOnUse" x="-500" y="-500" width="1000" height="1000"><rect x="-500" y="-500" width="1000" height="1000" fill="#fff"/><polygon points="${poly(right)}" fill="#000" stroke="#000" stroke-width="${c.small ? 12 : 7}" stroke-linejoin="round"/></mask>`;
-      body = `<polygon points="${poly(left)}" fill="currentColor" mask="url(#${id}-gap)"/><polygon points="${poly(right)}" fill="currentColor"/>`;
-    } else {
-      let shade = '';
-      if (!c.small) {
-        defs += `<clipPath id="${id}-clip"><polygon points="${poly(left)}"/></clipPath><filter id="${id}-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>`;
-        shade = `<g clip-path="url(#${id}-clip)"><polygon points="${poly(right)}" fill="#2A0F3D" opacity=".32" filter="url(#${id}-blur)"/></g>`;
-      }
-      const crease = c.small ? '' : `<line x1="${r2(Xa[0])}" y1="${r2(Xa[1])}" x2="${r2(Xb[0])}" y2="${r2(Xb[1])}" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>`;
-      body = `<polygon points="${poly(left)}" fill="${paint(c, gF)}"/>${shade}<polygon points="${poly(right)}" fill="${paint(c, gB)}"/>${crease}`;
+    const outer = P.map(q => off(q, wd(q) / 2)), inner = P.map(q => off(q, -wd(q) / 2));
+    const shape = [...outer, ...inner.reverse()], all = [...shape];
+    const g = c.uid + '-g';
+    let defs = grad(g, c, 26, 0, 182, 0, 0.04, 0.86);
+    let body = `<polygon points="${poly(shape)}" fill="${paint(c, g)}" stroke="${paint(c, g)}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    if (!c.mono && !c.small) {
+      body += `<polygon points="${poly([...P.map(q => off(q, -wd(q) / 2)), ...P.map(q => off(q, -wd(q) / 2 + wd(q) * 0.28)).reverse()])}" fill="#fff" opacity=".17"/>`;
     }
-    return svg(`<g transform="${fit([...left, ...right], c.small ? 10 : 22)}">${body}</g>`, defs);
+    if (drop > 0.02) {
+      const tip = P[P.length - 1], r = W * 0.2 * (0.6 + 0.6 * drop);
+      const C = [tip.x + tip.tx * (r * 1.7 + 6), tip.y + tip.ty * (r * 1.7 + 6)];
+      const ua = Math.atan2(-tip.ty, -tip.tx), al = Math.acos(1 / 2.1);
+      const T = [C[0] - tip.tx * r * 2.1, C[1] - tip.ty * r * 2.1];
+      const A = [C[0] + Math.cos(ua + al) * r, C[1] + Math.sin(ua + al) * r];
+      const B = [C[0] + Math.cos(ua - al) * r, C[1] + Math.sin(ua - al) * r];
+      body += `<path d="M${r2(T[0])} ${r2(T[1])}L${r2(A[0])} ${r2(A[1])}A${r2(r)} ${r2(r)} 0 1 1 ${r2(B[0])} ${r2(B[1])}Z" fill="${c.col(0.9)}"/>`;
+      all.push([C[0] - r, C[1] - r], [C[0] + r, C[1] + r]);
+    }
+    return svg(`<g transform="${fit(all, c.small ? 8 : 16)}">${body}</g>`, defs);
   }
 
-  const VibeMarks = { rope, beams, strings, fold, PAL, PAL_DARK };
+  const VibeMarks = { layers, twist, weights, pour, PAL, PAL_DARK };
   if (typeof module !== 'undefined' && module.exports) module.exports = VibeMarks;
   else root.VibeMarks = VibeMarks;
 })(typeof window !== 'undefined' ? window : globalThis);

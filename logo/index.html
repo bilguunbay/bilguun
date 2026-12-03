@@ -10,7 +10,7 @@
 <style>
 /* VOICE work: a brand review board the team will compare and argue over
    IDEA a studio presentation board, same grid as the early sketches, but every mark is live
-   PICTURE the four generated marks large up top, then each one with its real-world tests
+   PICTURE the four heavy, flowing marks large up top, then each one with its real-world tests
    COLOUR blush ground from the sketches, plum ink; purple to peach lives only in the marks
    TYPE Manrope for titles and the wordmark, Inter for text
    LAYOUT four-up board first; each concept is mark left (sticky), notes and controls right; stacks under 820px */
@@ -77,38 +77,38 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <header class="band">
   <div class="wrap">
     <h1>Vibe LLM mark explorations</h1>
-    <p class="lede">Four directions for a V that is felt rather than spelled out: a twisted rope, projected light, string art and a folded ribbon. Each mark is generated in JavaScript; move the sliders and every view of it redraws, including the dark, one-colour and favicon tests.</p>
+    <p class="lede">Round two. The idea: open-weight models, edited. Weights are solid, layered things that you reshape, so every mark here is built from heavy bands and bent into a flowing V. Each mark is generated in JavaScript; move the sliders and every view redraws, including the dark, one-colour and favicon tests.</p>
     <nav class="board" aria-label="Concepts" id="board"></nav>
     <div class="pal" id="pal" aria-label="Palette from the early sketches"></div>
   </div>
 </header>
 <main id="concepts"></main>
-<footer class="band"><div class="wrap">Slider positions are remembered in this browser. Below 32px each mark switches to a simplified cut, shown in the size strip.</div></footer>
+<footer class="band"><div class="wrap">Slider positions are remembered in this browser. Below 32px each mark switches to a simplified, heavier cut, shown in the size strip. Round one (rope, projection, string art, fold) is in the repository history.</div></footer>
 <script src="./logos.js"></script>
 <script>
 {
 const VM = window.VibeMarks;
 const C = [
-  {id:'rope', name:'Rope', fn:'rope',
-   text:'Strands twist into one cord that drops, turns and climbs, then frays into loose fibres at the tip, like light leaving a cable. The V is the path the rope takes, so it reads as a letter only on second look.',
-   watch:'it is the most detailed of the four. Under 32px it drops to five thick strands, and the fray is what keeps it from looking like a generic twisted-wire icon.',
-   params:[{k:'strands',l:'Strands',min:4,max:14,step:1,v:8},{k:'twists',l:'Twists',min:1,max:6,step:.5,v:3.5},{k:'fray',l:'Fray at the tip',min:0,max:1,step:.05,v:.55}]},
-  {id:'projection', name:'Projection', fn:'beams',
-   text:'Two fans of beams leave a single lens at the base. Nothing draws the V: it is the dark gap between the two fans, so the letter lives in the negative space. The purple fan is shorter, the peach fan reaches further, which keeps it from feeling like a symmetric checkmark.',
-   watch:'stars are optional decoration and the first thing to cut for B2B. The idea survives as two solid wedges at favicon size.',
-   params:[{k:'rays',l:'Beams per side',min:4,max:18,step:1,v:9},{k:'fill',l:'Beam width',min:.25,max:.9,step:.05,v:.55},{k:'stars',l:'Stars',min:0,max:14,step:1,v:6}]},
-  {id:'string', name:'String art', fn:'strings',
-   text:'Two rails meet at the base and straight threads run from peg to peg. No thread is curved, yet together they draw a smooth curve inside the V. That is a decent story for an LLM company: many simple connections producing something fluid.',
-   watch:'it is the closest to a literal V, and threads blur together below 32px. The shift slider loosens the outline if it feels too literal.',
-   params:[{k:'threads',l:'Threads',min:6,max:40,step:1,v:22},{k:'shift',l:'Shift',min:0,max:.4,step:.05,v:0},{k:'weight',l:'Thread weight',min:.6,max:2.6,step:.1,v:1.3}]},
-  {id:'fold', name:'Fold', fn:'fold',
-   text:'One ribbon, purple on the front and peach on the back, folded once. The fold flattens the bottom of the V and the flap shows the other side. It is the calmest and most corporate of the four, and the only one built from flat shapes.',
-   watch:'it sits closest to your v6 sketch. It is the safest at every size and in one colour, and also the least surprising.',
-   params:[{k:'left',l:'Left arm tilt',min:10,max:42,step:1,v:24},{k:'right',l:'Right arm tilt',min:18,max:52,step:1,v:36},{k:'width',l:'Ribbon width',min:16,max:46,step:1,v:30}]}
+  {id:'layers', name:'Layers', fn:'layers',
+   text:'Stacked bands, like the layers of a model, run through one bend together. On the climb the outer layer lifts away from the rest: that lift is the edit. The bands are solid and evenly spaced, so it holds up as a primary logo, and the lift adds the flow.',
+   watch:'five layers starts to look like a road sign or racetrack. Three or four is the range. The lift is the whole story here, so don\'t set it to zero.',
+   params:[{k:'layers',l:'Layers',min:3,max:5,step:1,v:4},{k:'weight',l:'Band weight',min:8,max:15,step:.5,v:11},{k:'lift',l:'Edit lift',min:0,max:1,step:.05,v:.6}]},
+  {id:'twist', name:'Twist', fn:'twist',
+   text:'One wide ribbon flips over at the bottom, so the point of the V is where the purple face turns into the peach face. Nothing draws a point; the turn of the ribbon makes it. One weight, turned over: changed but still the same piece.',
+   watch:'it is the closest to your sketches, and ribbon marks are common in tech. Keep the twist at the bottom; moved up an arm, it starts to read as an infinity loop.',
+   params:[{k:'width',l:'Ribbon width',min:32,max:60,step:1,v:46},{k:'at',l:'Twist position',min:.4,max:.56,step:.01,v:.48},{k:'span',l:'Twist length',min:.18,max:.5,step:.02,v:.34}]},
+  {id:'weights', name:'Weights', fn:'weights',
+   text:'Separate cells, the raw weights, come down the left arm, close their gaps at the bottom and leave as one solid stream. A couple of cells are peach: the ones you edited. Of the four, this one tells the business most directly, from discrete parameters to a fluid model.',
+   watch:'it is the busiest. At favicon size it becomes two lanes with one peach cell, and too many edited cells turn it into confetti.',
+   params:[{k:'size',l:'Cell size',min:10,max:17,step:.5,v:13},{k:'fuse',l:'Fuse point',min:.32,max:.62,step:.02,v:.5},{k:'edited',l:'Edited cells',min:0,max:4,step:1,v:2}]},
+  {id:'pour', name:'Pour', fn:'pour',
+   text:'A single heavy stroke with a broad-nib swell: thick on the way down, lighter on the climb, with one drop leaving the tip. It is the most fluid of the four and the easiest to read at any size. The drop is the open part: weights released.',
+   watch:'with high contrast and no drop it slides towards a swoosh or a checkmark. Keep contrast moderate and the drop on.',
+   params:[{k:'weight',l:'Stroke weight',min:26,max:48,step:1,v:38},{k:'contrast',l:'Thick to thin',min:0,max:.8,step:.05,v:.5},{k:'drop',l:'Drop',min:0,max:1,step:.05,v:.7}]}
 ];
 const $ = id => document.getElementById(id);
 let saved = {};
-try { saved = JSON.parse(localStorage.getItem('vibe-marks') || '{}'); } catch (e) { saved = {}; }
+try { saved = JSON.parse(localStorage.getItem('vibe-marks-r2') || '{}'); } catch (e) { saved = {}; }
 C.forEach(c => { c.vals = {}; c.params.forEach(p => { const s = saved[c.id] && saved[c.id][p.k]; c.vals[p.k] = typeof s === 'number' ? s : p.v; }); });
 
 $('board').innerHTML = C.map(c => `<a class="card" href="#${c.id}"><div class="tile" id="ov-${c.id}"></div><span>${c.name}</span></a>`).join('');
@@ -148,7 +148,7 @@ function render(c) {
 function store() {
   const o = {};
   C.forEach(c => { o[c.id] = c.vals; });
-  try { localStorage.setItem('vibe-marks', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem('vibe-marks-r2', JSON.stringify(o)); } catch (e) {}
 }
 C.forEach(render);
 

@@ -13,7 +13,7 @@ const variants = {
   mono: { mono: true },
   small: { small: true },
 };
-for (const name of ['rope', 'beams', 'strings', 'fold']) {
+for (const name of ['layers', 'twist', 'weights', 'pour']) {
   for (const [v, opts] of Object.entries(variants)) {
     const file = path.join(out, `${name}-${v}.svg`);
     fs.writeFileSync(file, VM[name]({}, { uid: `${name}-${v}`, ...opts }) + '\n');
