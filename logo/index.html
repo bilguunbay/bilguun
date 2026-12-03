@@ -10,10 +10,10 @@
 <style>
 /* VOICE work: a brand review board the team will compare and argue over
    IDEA a studio presentation board, same grid as the early sketches, but every mark is live
-   PICTURE the four heavy, flowing marks large up top, then each one with its real-world tests
+   PICTURE the three Weights variants large up top, then each one with its real-world tests
    COLOUR blush ground from the sketches, plum ink; purple to peach lives only in the marks
    TYPE Manrope for titles and the wordmark, Inter for text
-   LAYOUT four-up board first; each concept is mark left (sticky), notes and controls right; stacks under 820px */
+   LAYOUT three-up board first; each concept is mark left (sticky), notes and controls right; stacks under 820px */
 :root{color-scheme:light dark;--bg:light-dark(#F7ECE7,#160C1A);--ink:light-dark(#2B1638,#F5E8EE);--mut:light-dark(#62506A,#C6B2C9);--line:light-dark(#E4D0C9,#3A2842);--panel:light-dark(#FFFFFF,#20132A);--acc:light-dark(#6E2F93,#D7A6E4);--onacc:light-dark(#FFFFFF,#1A0F1F)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -27,7 +27,7 @@ p{margin:0}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .lede{max-width:64ch;color:var(--mut);margin-top:14px;font-size:17px}
-.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
 .card{display:block;text-decoration:none;color:var(--ink);border-radius:16px}
 .card .tile{aspect-ratio:1;padding:7%}
 .card span{display:block;margin-top:10px;font-weight:600}
@@ -51,6 +51,9 @@ p{margin:0}
 input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--acc);cursor:pointer}
 input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 .uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.uses figure:last-child{grid-column:1/-1}
+.uses .sizes{aspect-ratio:auto;height:104px}
+.uses .print{background:#FFFFFF}
 figure{margin:0}
 figcaption{font-size:13px;color:var(--mut);margin-top:6px}
 .uses .tile{aspect-ratio:1;padding:12%}
@@ -70,45 +73,41 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 @media(min-width:821px){.hero{position:sticky;top:20px}}
 @media(max-width:820px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.concept{grid-template-columns:minmax(0,1fr)}.hero{max-width:520px;width:100%}}
-@media(max-width:520px){.uses{grid-template-columns:repeat(2,minmax(0,1fr))}.uses figure:last-child{grid-column:1/-1}.uses .sizes{aspect-ratio:auto;height:104px}.wm{font-size:28px}}
+@media(max-width:520px){.uses{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.wm{font-size:28px}}
 </style>
 </head>
 <body>
 <header class="band">
   <div class="wrap">
     <h1>Vibe LLM mark explorations</h1>
-    <p class="lede">Round two. The idea: open-weight models, edited. Weights are solid, layered things that you reshape, so every mark here is built from heavy bands and bent into a flowing V. Each mark is generated in JavaScript; move the sliders and every view redraws, including the dark, one-colour and favicon tests.</p>
+    <p class="lede">Round three: the Weights mark, taken back toward the sweep of the original sketches. Cells are the raw weights, the stream is the model, and the peach cells are the ones you edited. Flat fills and translucency only, no shine, so it prints. Each mark is generated in JavaScript; move the sliders and every view redraws, including the dark, one-colour and favicon tests.</p>
     <nav class="board" aria-label="Concepts" id="board"></nav>
     <div class="pal" id="pal" aria-label="Palette from the early sketches"></div>
   </div>
 </header>
 <main id="concepts"></main>
-<footer class="band"><div class="wrap">Slider positions are remembered in this browser. Below 32px each mark switches to a simplified, heavier cut, shown in the size strip. Round one (rope, projection, string art, fold) is in the repository history.</div></footer>
+<footer class="band"><div class="wrap">Slider positions are remembered in this browser. Below 32px each mark switches to a simplified, heavier cut, shown in the size strip. Earlier rounds are in the repository history.</div></footer>
 <script src="./logos.js"></script>
 <script>
 {
 const VM = window.VibeMarks;
 const C = [
-  {id:'layers', name:'Layers', fn:'layers',
-   text:'Stacked bands, like the layers of a model, run through one bend together. On the climb the outer layer lifts away from the rest: that lift is the edit. The bands are solid and evenly spaced, so it holds up as a primary logo, and the lift adds the flow.',
-   watch:'five layers starts to look like a road sign or racetrack. Three or four is the range. The lift is the whole story here, so don\'t set it to zero.',
-   params:[{k:'layers',l:'Layers',min:3,max:5,step:1,v:4},{k:'weight',l:'Band weight',min:8,max:15,step:.5,v:11},{k:'lift',l:'Edit lift',min:0,max:1,step:.05,v:.6}]},
-  {id:'twist', name:'Twist', fn:'twist',
-   text:'One wide ribbon flips over at the bottom, so the point of the V is where the purple face turns into the peach face. Nothing draws a point; the turn of the ribbon makes it. One weight, turned over: changed but still the same piece.',
-   watch:'it is the closest to your sketches, and ribbon marks are common in tech. Keep the twist at the bottom; moved up an arm, it starts to read as an infinity loop.',
-   params:[{k:'width',l:'Ribbon width',min:32,max:60,step:1,v:46},{k:'at',l:'Twist position',min:.4,max:.56,step:.01,v:.48},{k:'span',l:'Twist length',min:.18,max:.5,step:.02,v:.34}]},
-  {id:'weights', name:'Weights', fn:'weights',
-   text:'Separate cells, the raw weights, come down the left arm, close their gaps at the bottom and leave as one solid stream. A couple of cells are peach: the ones you edited. Of the four, this one tells the business most directly, from discrete parameters to a fluid model.',
-   watch:'it is the busiest. At favicon size it becomes two lanes with one peach cell, and too many edited cells turn it into confetti.',
-   params:[{k:'size',l:'Cell size',min:10,max:17,step:.5,v:13},{k:'fuse',l:'Fuse point',min:.32,max:.62,step:.02,v:.5},{k:'edited',l:'Edited cells',min:0,max:4,step:1,v:2}]},
-  {id:'pour', name:'Pour', fn:'pour',
-   text:'A single heavy stroke with a broad-nib swell: thick on the way down, lighter on the climb, with one drop leaving the tip. It is the most fluid of the four and the easiest to read at any size. The drop is the open part: weights released.',
-   watch:'with high contrast and no drop it slides towards a swoosh or a checkmark. Keep contrast moderate and the drop on.',
-   params:[{k:'weight',l:'Stroke weight',min:26,max:48,step:1,v:38},{k:'contrast',l:'Thick to thin',min:0,max:.8,step:.05,v:.5},{k:'drop',l:'Drop',min:0,max:1,step:.05,v:.7}]}
+  {id:'sweep', name:'Sweep', fn:'sweep',
+   text:'Weights on the sweep of your early sketches: heavy on the left, a rounded turn, and a long climb that narrows to a peach point, like v1 and v6. The cells shift slightly in tone like a heat-map of values, which gives depth with no gloss.',
+   watch:'the fine point. On a shirt it can fill in below about 3 cm, so lower the taper for small print.',
+   params:[{k:'width',l:'Weight',min:36,max:58,step:1,v:46},{k:'fuse',l:'Fuse point',min:.32,max:.62,step:.02,v:.48},{k:'taper',l:'Taper to the point',min:.3,max:.95,step:.05,v:.85},{k:'edited',l:'Edited cells',min:0,max:4,step:1,v:2}]},
+  {id:'glass', name:'Glass', fn:'glass',
+   text:'After the turn the three lanes stay apart and drift over each other like tinted glass, the way your v5 Mesh Flow layered. The depth comes from overlaps, not reflections, so it stays flat enough to print.',
+   watch:'overlaps are see-through on screen but need their own inks in screen print. The print tile shows the four-ink version, where overlaps become solid.',
+   params:[{k:'width',l:'Weight',min:36,max:58,step:1,v:46},{k:'fuse',l:'Fuse point',min:.32,max:.62,step:.02,v:.48},{k:'overlap',l:'Overlap',min:0,max:1,step:.05,v:.6},{k:'edited',l:'Edited cells',min:0,max:4,step:1,v:2}]},
+  {id:'release', name:'Release', fn:'release',
+   text:'The same parts, run the other way: a solid model comes down the left arm and opens into editable cells on the climb, spreading as they rise. The most literal take on open weights.',
+   watch:'the loose right arm weakens the V at favicon size, and this is the hardest of the three to read from across a room.',
+   params:[{k:'width',l:'Weight',min:36,max:58,step:1,v:46},{k:'fuse',l:'Break point',min:.4,max:.66,step:.02,v:.52},{k:'spread',l:'Spread',min:0,max:1,step:.05,v:.6},{k:'edited',l:'Edited cells',min:0,max:4,step:1,v:2}]}
 ];
 const $ = id => document.getElementById(id);
 let saved = {};
-try { saved = JSON.parse(localStorage.getItem('vibe-marks-r2') || '{}'); } catch (e) { saved = {}; }
+try { saved = JSON.parse(localStorage.getItem('vibe-marks-r3') || '{}'); } catch (e) { saved = {}; }
 C.forEach(c => { c.vals = {}; c.params.forEach(p => { const s = saved[c.id] && saved[c.id][p.k]; c.vals[p.k] = typeof s === 'number' ? s : p.v; }); });
 
 $('board').innerHTML = C.map(c => `<a class="card" href="#${c.id}"><div class="tile" id="ov-${c.id}"></div><span>${c.name}</span></a>`).join('');
@@ -126,6 +125,7 @@ $('concepts').innerHTML = C.map(c => `
    <div class="ctrls">${c.params.map(p => `<div class="ctrl"><label for="${c.id}-${p.k}"><span>${p.l}</span><output id="${c.id}-${p.k}-o" for="${c.id}-${p.k}">${fmt(p, c.vals[p.k])}</output></label><input type="range" id="${c.id}-${p.k}" data-c="${c.id}" data-k="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${c.vals[p.k]}"></div>`).join('')}</div>
    <div class="uses">
     <figure><div class="tile dark" id="${c.id}-dark"></div><figcaption>On dark</figcaption></figure>
+    <figure><div class="tile print" id="${c.id}-print"></div><figcaption>Print, 4 inks</figcaption></figure>
     <figure><div class="tile mono" id="${c.id}-mono"></div><figcaption>One colour</figcaption></figure>
     <figure><div class="tile sizes" id="${c.id}-sizes"></div><figcaption>64, 32 and 16 px</figcaption></figure>
    </div>
@@ -141,6 +141,7 @@ function render(c) {
   $(c.id + '-hero').innerHTML = c.svg;
   $('ov-' + c.id).innerHTML = f(v, {uid: c.id + '-o'});
   $(c.id + '-dark').innerHTML = f(v, {uid: c.id + '-d', onDark: true});
+  $(c.id + '-print').innerHTML = f(v, {uid: c.id + '-p', print: true});
   $(c.id + '-mono').innerHTML = f(v, {uid: c.id + '-m', mono: true});
   $(c.id + '-sizes').innerHTML = [64, 32, 16].map(s => `<span class="sz" style="width:${s}px;height:${s}px">${f(v, {uid: c.id + '-s' + s, small: s <= 32})}</span>`).join('');
   $(c.id + '-lock').innerHTML = `<span class="lm">${f(v, {uid: c.id + '-l'})}</span><span class="wm">Vibe LLM</span>`;
@@ -148,7 +149,7 @@ function render(c) {
 function store() {
   const o = {};
   C.forEach(c => { o[c.id] = c.vals; });
-  try { localStorage.setItem('vibe-marks-r2', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem('vibe-marks-r3', JSON.stringify(o)); } catch (e) {}
 }
 C.forEach(render);
 

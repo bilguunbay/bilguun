@@ -1,10 +1,11 @@
 /*
- * Vibe LLM mark generators, round 2: open weights, edited.
+ * Vibe LLM mark generators, round 3: the Weights mark, refined toward the early sketches.
  * Each concept is a pure function: (params, options) -> SVG string (viewBox 0 0 200 200).
  *   options.uid     unique prefix for gradient ids (needed when several marks share a page)
  *   options.onDark  lifted palette for dark grounds
  *   options.mono    single colour (uses currentColor)
  *   options.small   simplified, heavier cut for 32px and below
+ *   options.print   four flat spot colours (INK), no gradients or transparency
  * Works in the browser (window.VibeMarks) and in Node (require('./logos.js')).
  */
 (function (root) {
@@ -54,7 +55,7 @@
 
   // The shared flow path: a long drop, a rounded turn, a longer climb.
   // Sampled evenly by arc length; each sample has a unit normal pointing to the outside of the V.
-  const SEGS = [[[30, 40], [44, 84], [76, 160], [102, 160]], [[102, 160], [128, 160], [152, 90], [172, 36]]];
+  const SEGS = [[[32, 40], [46, 86], [80, 158], [104, 158]], [[104, 158], [126, 158], [148, 100], [178, 38]]];
   function spine(M) {
     const raw = [];
     SEGS.forEach((s, si) => {
@@ -90,130 +91,98 @@
   }
   const band = (P, t0, t1, a, b) => [...edge(P, t0, t1, a), ...edge(P, t0, t1, b).reverse()];
 
-  /* ---------- 1. Layers: stacked weight layers flow through one bend; the outer one lifts (the edit) ---------- */
-  function layers(p = {}, o = {}) {
-    const c = ctx(o), P = spine(280);
-    const K = c.small ? 3 : Math.round(p.layers ?? 4);
-    const bw = c.small ? 17 : (p.weight ?? 11);
-    const gap = c.small ? 7 : 4.6, lift = c.small ? 0.5 : (p.lift ?? 0.6), sw = 1.8;
-    const tot = K * bw + (K - 1) * gap;
-        const g = c.uid + '-g', ge = c.uid + '-e';
-    const defs = grad(g, c, 26, 0, 182, 0, 0.02, 0.82) + grad(ge, c, 26, 0, 182, 0, 0.28, 0.95);
-    let body = '';
-    const all = [];
-    for (let k = 0; k < K; k++) {
-      const base = -tot / 2 + k * (bw + gap), edited = k === K - 1;
-      const bump = t => (edited ? lift * 18 * Math.sin(Math.PI * clamp((t - 0.52) / 0.44, 0, 1)) : 0);
-      const t0 = 0, t1 = 1;
-      const shape = band(P, t0, t1, t => base + bump(t), t => base + bw + bump(t));
-      all.push(...shape);
-      const fill = paint(c, edited && lift > 0 ? ge : g);
-      body += `<polygon points="${poly(shape)}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-      if (!c.mono && !c.small) {
-        body += `<polygon points="${poly(band(P, t0, t1, t => base + bump(t), t => base + bw * 0.32 + bump(t)))}" fill="#fff" opacity=".17"/>`;
-      }
-    }
-    return svg(`<g transform="${fit(all, c.small ? 8 : 16)}">${body}</g>`, defs);
-  }
+  /* ---------- Weights family ----------
+   * Discrete cells (the raw weights) and a continuous stream (the model) share one path.
+   *   sweep   cells fuse into one stream that narrows to a point, like the early sketches
+   *   glass   after the turn the lanes stay apart and overlap like tinted panes
+   *   release reversed: a solid stream opens into cells that spread as they rise
+   * Flat fills, a flow gradient and translucency only: no highlights, so it prints.
+   */
+  const INK = ['#5B2685', '#9A4FB0', '#EC9F8C', '#F7C29C']; // four spot colours for screen print
+  const inkAt = t => (t < 0.45 ? 0 : t < 0.62 ? 1 : t < 0.8 ? 2 : 3);
+  const TH = [0.45, 0.62, 0.8];
 
-  /* ---------- 2. Twist: one wide ribbon flips over at the bottom; the flip makes the point of the V ---------- */
-  function twist(p = {}, o = {}) {
-    const c = ctx(o), P = spine(320);
-    const W = c.small ? 62 : (p.width ?? 46), at = p.at ?? 0.48, span = c.small ? 0.26 : (p.span ?? 0.34);
-    const th = t => Math.PI * sstep(at - span / 2, at + span / 2, t);
-    const hw = t => { const v = (W / 2) * lerp(1, 0.84, t) * Math.cos(th(t)); return Math.sign(v || 1) * Math.max(Math.abs(v), 2.2); }; // never thinner than the ribbon's edge
-    let front = '', back = '';
-    const all = [];
-    for (let i = 0; i < P.length - 1; i++) {
-      const q = P[i], r = P[i + 1], h0 = hw(q.t), h1 = hw(r.t);
-      const quad = [off(q, h0), off(r, h1), off(r, -h1), off(q, -h0)];
-      all.push(quad[0], quad[3]);
-      const tm = (q.t + r.t) / 2, cs = Math.cos(th(tm)), isFront = cs >= 0;
-      const col = c.mono ? 'currentColor' : shade(c.col(isFront ? lerp(0.12, 0.36, tm / at) : lerp(0.52, 0.9, (tm - at) / (1 - at))), 0.6 + 0.4 * Math.abs(cs));
-      const s = `<polygon points="${poly(quad)}" fill="${col}" stroke="${col}" stroke-width=".8"/>`;
-      if (isFront) front += s; else back += s;
-    }
-    let hi = '';
-    if (!c.mono && !c.small) { // a light edge along the top of each face
-      const e1 = P.filter(q => q.t < at - span / 2 + 0.02).map(q => off(q, -hw(q.t) + 1.6));
-      const e2 = P.filter(q => q.t > at + span / 2 - 0.02).map(q => off(q, -hw(q.t) - 1.6));
-      hi = [e1, e2].map(e => `<polyline points="${poly(e)}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.2" stroke-linecap="round"/>`).join('');
-    }
-    return svg(`<g transform="${fit(all, c.small ? 8 : 16)}"><g>${front}</g><g${c.mono ? ' opacity=".55"' : ''}>${back}</g>${hi}</g>`, '');
-  }
+  function family(kind, p = {}, o = {}) {
+    const c = ctx(o), P = spine(360), Lt = P.len, R = rng(11);
+    const print = !!o.print && !c.mono, sm = c.small, lanes = sm ? 2 : 3;
+    const W0 = sm ? 54 : (p.width ?? 46);
+    const fuse = sm ? (kind === 'release' ? 0.5 : 0.3) : (p.fuse ?? (kind === 'release' ? 0.52 : 0.48));
+    const nEd = sm ? 1 : Math.round(p.edited ?? 2);
+    const taper = kind === 'release' ? 0.18 : (sm ? 0.6 : (p.taper ?? 0.85));
+    const overlap = kind === 'glass' && !sm ? (p.overlap ?? 0.6) : 0;
+    const spread = kind === 'release' ? (sm ? 0.3 : (p.spread ?? 0.6)) : 0;
+    const LG = sm ? 6 : 5, CG = sm ? 6 : 4.6, sw = 2.2;
+    const total = t => W0 * (1 - taper * sstep(0.45, 1.02, t)); // one smooth taper, no pinch at the tip
+    const lg = kind === 'release' ? t => LG * sstep(fuse - 0.02, fuse + 0.06, t) * (1 + 3 * spread * sstep(fuse, 1, t))
+      : kind === 'glass' ? t => LG * (1 - (1 + 1.4 * overlap) * sstep(fuse, fuse + 0.18, t))
+      : t => LG * (1 - sstep(fuse, fuse + 0.14, t));
+    const cw = t => (total(t) - (lanes - 1) * lg(t)) / lanes;
+    const wob = (j, t) => (kind === 'glass' ? overlap * 5 * Math.sin(2 * Math.PI * 1.3 * (t - fuse) + j * 2.2) * sstep(fuse, fuse + 0.2, t) * (1 - sstep(0.9, 1, t)) : 0);
+    const eA = j => t => -total(t) / 2 + j * (cw(t) + lg(t)) + wob(j, t);
+    const eB = j => t => eA(j)(t) + cw(t);
 
-  /* ---------- 3. Weights: discrete cells (the raw weights) close up and fuse into one stream; edited cells glow ---------- */
-  function weights(p = {}, o = {}) {
-    const c = ctx(o), P = spine(340), Lt = P.len, R = rng(11);
-    const lanes = c.small ? 2 : 3, cw = c.small ? 22 : (p.size ?? 13);
-    const cg = c.small ? 6 : 5, laneGap = c.small ? 6 : 5, sw = 2.2;
-    const fuse = c.small ? 0.3 : (p.fuse ?? 0.5), nEd = c.small ? 1 : Math.round(p.edited ?? 2);
-    const lg = t => laneGap * (1 - sstep(fuse, fuse + 0.16, t)); // lanes close up after the fuse point
-    const tot = t => lanes * cw + (lanes - 1) * lg(t);
-    const laneOff = (j, t) => -tot(t) / 2 + j * (cw + lg(t));
-    const g = c.uid + '-g';
-    const defs = grad(g, c, 26, 0, 182, 0, 0.12, 0.86);
-    const cells = [], all = [];
+    // Walk each lane, cutting it into cells and stream.
+    const segs = [], c0 = W0 / lanes;
     for (let j = 0; j < lanes; j++) {
-      let t = [0, 0.03, 0.012][j];
-      for (;;) {
-        const gp = cg * (1 - sstep(fuse * 0.35, fuse, t));
-        const len = cw * (1 + 0.8 * sstep(0, fuse, t));
-        if (t + len / Lt >= fuse || gp < 0.6) { cells.push({ j, t0: t, t1: 1, last: true }); break; }
-        cells.push({ j, t0: t, t1: t + len / Lt });
-        t += (len + gp) / Lt;
+      if (kind === 'release') {
+        let t = fuse + [0, 0.03, 0.015][j];
+        segs.push({ j, t0: 0, t1: t, stream: true });
+        for (;;) {
+          const k = sstep(fuse, 1, t);
+          t += CG * (0.5 + 2.2 * k) * (1 + spread) / Lt;
+          const len = c0 * (1.5 - 0.7 * k);
+          if (t + len / Lt > 1) break;
+          segs.push({ j, t0: t, t1: t + len / Lt });
+          t += len / Lt;
+        }
+      } else {
+        let t = [0, 0.025, 0.01][j];
+        for (;;) {
+          const gp = CG * (1 - sstep(fuse * 0.35, fuse, t)), len = c0 * (1 + 0.8 * sstep(0, fuse, t));
+          if (t + len / Lt >= fuse || gp < 0.6) { segs.push({ j, t0: t, t1: 1, stream: true }); break; }
+          segs.push({ j, t0: t, t1: t + len / Lt });
+          t += (len + gp) / Lt;
+        }
       }
     }
-    const loose = cells.filter(x => !x.last && x.t0 > 0.04);
+    const loose = segs.filter(x => !x.stream && x.t0 > 0.04);
     for (let e = 0; e < nEd && loose.length; e++) loose.splice(Math.floor(R() * loose.length), 1)[0].edited = true;
+
+    const gid = j => `${c.uid}-g${kind === 'glass' ? j : 0}`;
+    let defs = '';
+    if (kind === 'glass') for (let j = 0; j < lanes; j++) defs += grad(gid(j), c, 26, 0, 184, 0, 0.04 + 0.06 * j, 0.8 + 0.08 * j);
+    else defs = grad(gid(0), c, 26, 0, 184, 0, 0.06, 0.88);
+
     let body = '';
-    for (const x of cells) {
-      const shape = band(P, x.t0, x.t1, t => laneOff(x.j, t), t => laneOff(x.j, t) + cw);
+    const all = [];
+    const draw = (x, t0, t1, fill, op) => {
+      const shape = band(P, t0, t1, eA(x.j), eB(x.j));
       all.push(...shape);
-      let fill;
-      if (c.mono) fill = 'currentColor';
-      else if (x.last) fill = `url(#${g})`;
-      else fill = c.col(x.edited ? 0.84 : lerp(0.1, 0.3, x.t0 / fuse));
-      const op = c.mono && x.edited ? ' opacity=".4"' : '';
-      body += `<polygon points="${poly(shape)}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"${op}/>`;
-    }
-    if (!c.mono && !c.small) {
-      body += `<polygon points="${poly(band(P, fuse + 0.1, 0.97, t => -tot(t) / 2, t => -tot(t) / 2 + 5))}" fill="#fff" opacity=".18"/>`;
-    }
-    return svg(`<g transform="${fit(all, c.small ? 8 : 16)}">${body}</g>`, defs);
-  }
-
-  /* ---------- 4. Pour: one heavy broad-nib stroke, thick on the way down, a drop leaving the tip ---------- */
-  function pour(p = {}, o = {}) {
-    const c = ctx(o), P = spine(300);
-    const W = c.small ? 48 : (p.weight ?? 38), k = c.small ? 0.4 : (p.contrast ?? 0.5), drop = p.drop ?? 0.7;
-    const nib = -30 * Math.PI / 180;
-    const wd = q => {
-      const a = Math.atan2(q.ty, q.tx);
-      return W * (1 - k * (1 - Math.abs(Math.sin(a - nib)))) * (1 - 0.6 * sstep(0.82, 1, q.t));
+      body += `<polygon points="${poly(shape)}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"${op < 1 ? ` opacity="${op}"` : ''}/>`;
     };
-    const outer = P.map(q => off(q, wd(q) / 2)), inner = P.map(q => off(q, -wd(q) / 2));
-    const shape = [...outer, ...inner.reverse()], all = [...shape];
-    const g = c.uid + '-g';
-    let defs = grad(g, c, 26, 0, 182, 0, 0.04, 0.86);
-    let body = `<polygon points="${poly(shape)}" fill="${paint(c, g)}" stroke="${paint(c, g)}" stroke-width="2.4" stroke-linejoin="round"/>`;
-    if (!c.mono && !c.small) {
-      body += `<polygon points="${poly([...P.map(q => off(q, -wd(q) / 2)), ...P.map(q => off(q, -wd(q) / 2 + wd(q) * 0.28)).reverse()])}" fill="#fff" opacity=".17"/>`;
+    for (const x of segs) {
+      if (x.stream) {
+        if (print) { // stepped bands of flat ink instead of a gradient
+          const cuts = [x.t0, ...TH.filter(v => v > x.t0 && v < x.t1), x.t1];
+          for (let i = 0; i < cuts.length - 1; i++) draw(x, cuts[i], cuts[i + 1], INK[inkAt((cuts[i] + cuts[i + 1]) / 2)], 1);
+        } else draw(x, x.t0, x.t1, c.mono ? 'currentColor' : `url(#${gid(x.j)})`, kind === 'glass' ? 0.72 : 1);
+      } else {
+        const tm = (x.t0 + x.t1) / 2;
+        let fill;
+        if (c.mono) fill = 'currentColor';
+        else if (print) fill = INK[x.edited ? (inkAt(tm) < 2 ? 3 : 0) : inkAt(tm)];
+        else if (x.edited) fill = c.col(tm < 0.5 ? 0.84 : 0.06);
+        else fill = shade(c.col(lerp(0.06, 0.95, tm)), 0.9 + 0.2 * R()); // a slight heat-map across the cells
+        draw(x, x.t0, x.t1, fill, c.mono && x.edited ? 0.4 : kind === 'glass' && !print ? 0.92 : 1);
+      }
     }
-    if (drop > 0.02) {
-      const tip = P[P.length - 1], r = W * 0.2 * (0.6 + 0.6 * drop);
-      const C = [tip.x + tip.tx * (r * 1.7 + 6), tip.y + tip.ty * (r * 1.7 + 6)];
-      const ua = Math.atan2(-tip.ty, -tip.tx), al = Math.acos(1 / 2.1);
-      const T = [C[0] - tip.tx * r * 2.1, C[1] - tip.ty * r * 2.1];
-      const A = [C[0] + Math.cos(ua + al) * r, C[1] + Math.sin(ua + al) * r];
-      const B = [C[0] + Math.cos(ua - al) * r, C[1] + Math.sin(ua - al) * r];
-      body += `<path d="M${r2(T[0])} ${r2(T[1])}L${r2(A[0])} ${r2(A[1])}A${r2(r)} ${r2(r)} 0 1 1 ${r2(B[0])} ${r2(B[1])}Z" fill="${c.col(0.9)}"/>`;
-      all.push([C[0] - r, C[1] - r], [C[0] + r, C[1] + r]);
-    }
-    return svg(`<g transform="${fit(all, c.small ? 8 : 16)}">${body}</g>`, defs);
+    return svg(`<g transform="${fit(all, sm ? 8 : 16)}">${body}</g>`, defs);
   }
+  const sweep = (p, o) => family('sweep', p, o);
+  const glass = (p, o) => family('glass', p, o);
+  const release = (p, o) => family('release', p, o);
 
-  const VibeMarks = { layers, twist, weights, pour, PAL, PAL_DARK };
+  const VibeMarks = { sweep, glass, release, PAL, PAL_DARK, INK };
   if (typeof module !== 'undefined' && module.exports) module.exports = VibeMarks;
   else root.VibeMarks = VibeMarks;
 })(typeof window !== 'undefined' ? window : globalThis);
